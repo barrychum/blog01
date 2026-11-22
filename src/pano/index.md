@@ -11,3 +11,4 @@ tags: ["post", "photography", "panorama"]
 - [CakeDIY, Hong Kong](/pano/cakediy/)
 - [Oceanaire, Hong Kong](/pano/oceanaire/)
 - [Hawaii, USA, 1997](/pano/test/)
+- [Discovery Bay, Hong Kong, 2007](/pano/discoverybay/)

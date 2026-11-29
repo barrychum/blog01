@@ -33,34 +33,18 @@ end if
 tell application "System Events" to sleep
 ```
 
-Change sleep to hibernate
-```
-sudo pmset -c hibernatemode 25
-sudo pmset -c standby 1
-sudo pmset -c standbydelaylow 60
-sudo pmset -c standbydelayhigh 60
-
-sudo pmset -c powernap 0
+Disable wake settings in sleep
 ```
 
+pmset -g
+
+sudo pmset -a tcpkeepalive 0
+sudo pmset -a hibernatemode 25
+sudo pmset -a standby 1
+sudo pmset -a standbydelaylow 600
+sudo pmset -a standbydelayhigh 600
 
 ```
 
-bash
-sudo pmset -c hibernatemode 3
-sudo pmset -c standby 1
-sudo pmset -c standbydelaylow 10800
-sudo pmset -c standbydelayhigh 86400
-
-(or sudo pmset -a restoredefaults to reset everything).
-
-If the goal is minimal power draw while "asleep", add:
-
-bash
-sudo pmset -c womp 0
-sudo pmset -c tcpkeepalive 0
-sudo pmset -c networkoversleep 0
-sudo pmset -c proximitywake 0
-```
 
 {% endraw %}

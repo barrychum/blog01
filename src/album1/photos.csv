@@ -1,0 +1,6 @@
+image,fit,data-from,caption-style,caption
+photo1.jpg,fill,up,bottom,Short description of the first photo.
+photo2.jpg,width,up,bottom,Short description of the second photo.
+photo3.jpg,height,left,left,"A big title on the left, with a comma."
+photo4.jpg,entire,right,right,A big title on the right
+photo5.jpg,fill,up,bottom,Short description of the fifth photo.

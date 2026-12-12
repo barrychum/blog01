@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Photo Album</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--shadow:0 1px 1px #000,0 1px 3px #000,0 2px 6px rgba(0,0,0,.9),0 3px 10px rgba(0,0,0,.7);/* caption drop shadow, kept close to the text: x y blur colour (stack more layers or raise the opacity for stronger) */--ink:#f5f1e8;--body:'Newsreader',Georgia,serif;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (hover:none) and (pointer:coarse){html{scroll-snap-type:y mandatory}}
+*{box-sizing:border-box;margin:0}
+body{background:#10131a;color:var(--ink);font-family:var(--body);line-height:1.5;overflow-x:hidden}
+section{position:sticky;top:0;height:100vh;height:100svh;display:flex;align-items:flex-end;justify-content:center;text-align:center;overflow:hidden;background:#10131a;padding:0 6vw 2.2rem;box-shadow:0 -24px 48px #0008}
+section:first-of-type{box-shadow:none}
+.layer{position:absolute;left:0;right:0;top:0;height:100%;pointer-events:none;background-image:var(--img);background-size:cover;background-position:center;background-repeat:no-repeat}
+/* photo fit: set by the "fit" column */
+section[data-fit=fill] .layer{background-size:cover}
+section[data-fit=width] .layer{background-size:100% auto}
+section[data-fit=height] .layer{background-size:auto 100%}
+section[data-fit=entire] .layer{background-size:contain}
+/* blurred copy of the photo fills any empty space around it */
+section::before{content:"";position:absolute;inset:0;background-image:var(--img);background-size:cover;background-position:center;filter:blur(40px) brightness(.8);transform:scale(1.2)}
+section[data-fit=fill]::before{display:none}
+.caption{position:relative;z-index:2;max-width:26rem;font-size:1.2rem;font-style:italic;text-shadow:var(--shadow)}
+/* caption-style left / right: a large title on that side instead of the small bottom caption */
+section[data-caption=left],section[data-caption=right]{align-items:center;padding:0 6vw}
+section[data-caption=left]{justify-content:flex-start;text-align:left}
+section[data-caption=right]{justify-content:flex-end;text-align:right}
+section[data-caption=left] .caption,section[data-caption=right] .caption{max-width:min(40rem,70vw);font-size:clamp(2rem,6vw,5.5rem);font-style:normal;line-height:1.05;letter-spacing:-.01em;--shadow:0 2px 2px #000,0 3px 8px rgba(0,0,0,.9),0 6px 20px rgba(0,0,0,.7)}
+/* fly-in */
+.fly{opacity:0;transition:opacity .9s ease,transform 1s cubic-bezier(.2,.8,.2,1)}
+.fly[data-from=left]{transform:translateX(-30vw)}
+.fly[data-from=right]{transform:translateX(30vw)}
+.fly[data-from=up]{transform:translateY(12vh)}
+.fly.in{opacity:1;transform:none}
+.msg{padding:3rem 8vw;font-size:1.1rem;max-width:40rem}
+/* touch screens only: the sections are sticky, so invisible markers (one per photo) tell the browser where to snap */
+#album{position:relative}
+.snap{position:absolute;left:0;width:1px;pointer-events:none;height:100vh;height:100svh;top:calc(var(--i)*100vh);top:calc(var(--i)*100svh);scroll-snap-align:start;scroll-snap-stop:always}
+@media (prefers-reduced-motion:reduce){.fly{transition:none;opacity:1;transform:none!important}}
+</style>
+</head>
+<body>
+
+<!-- The photos are read from the file named by DATA in the script below:
+       photos.js   works when you double-click index.html (no server needed)
+       photos.csv / photos.json   need a local server or a web host (browsers block local file reads)
+     Columns / keys:
+       image      file name inside the images folder (or a full path / URL)
+       fit        fill = fills the screen, edges may be cropped (default)
+                  width = fits the width, height = fits the height, entire = whole photo
+       data-from  how the caption flies in: up (default), left or right
+       caption-style  bottom = small caption, centred at the bottom (default)
+                  left / right = large title on that side
+       caption    the short text under the photo (can be empty)
+     For csv/json from your own computer, run python3 -m http.server in this folder. -->
+
+<main id="album"></main>
+
+<script>
+(function(){
+  var DATA='photos.js';             // 'photos.js' works when opened directly; 'photos.csv' or 'photos.json' need a server
+  var IMAGE_DIR='images/';          // used when the image value is just a file name
+  var TOUCH=window.matchMedia('(hover: none) and (pointer: coarse)').matches; // phones and tablets
+  var FITS=['fill','width','height','entire'], FROMS=['up','left','right'], STYLES=['bottom','left','right'];
+
+  // <parse>
+  function parseCSV(t){
+    var rows=[],row=[],f='',q=false;
+    for(var i=0;i<t.length;i++){
+      var c=t.charAt(i);
+      if(q){
+        if(c==='"'){ if(t.charAt(i+1)==='"'){f+='"';i++;} else q=false; }
+        else f+=c;
+      }else if(c==='"') q=true;
+      else if(c===',') {row.push(f);f='';}
+      else if(c==='\n'||c==='\r'){ if(c==='\r'&&t.charAt(i+1)==='\n')i++; row.push(f);f='';rows.push(row);row=[]; }
+      else f+=c;
+    }
+    if(f!==''||row.length){row.push(f);rows.push(row);}
+    return rows.filter(function(r){return r.some(function(x){return x.trim()!=='';});});
+  }
+  function csvToObjects(t){
+    var rows=parseCSV(t);
+    if(!rows.length)return [];
+    var head=rows[0].map(function(h){return h.trim().toLowerCase();});
+    return rows.slice(1).map(function(r){
+      var o={};head.forEach(function(h,i){o[h]=(r[i]||'').trim();});return o;
+    });
+  }
+  // </parse>
+
+  function loadScript(src){
+    return new Promise(function(res,rej){
+      var s=document.createElement('script');
+      s.src=src;
+      s.onload=function(){
+        if(Array.isArray(window.PHOTOS))res(window.PHOTOS);
+        else rej(new Error('the file must contain window.PHOTOS = [ ... ]'));
+      };
+      s.onerror=function(){rej(new Error('file not found'));};
+      document.head.appendChild(s);
+    });
+  }
+
+  function load(){
+    if(/\.js$/i.test(DATA))return loadScript(DATA);
+    return fetch(DATA).then(function(r){
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      return r.text();
+    }).then(function(t){
+      t=t.replace(/^\uFEFF/,'');   // Excel adds an invisible marker at the start of CSV files
+      return /\.json$/i.test(DATA)?JSON.parse(t):csvToObjects(t);
+    });
+  }
+
+  function build(items){
+    var album=document.getElementById('album');
+    items.forEach(function(it){
+      var img=String(it.image||'').trim();
+      if(!img)return;
+      if(!/[\/:]/.test(img))img=IMAGE_DIR+img;
+      var fit=String(it.fit||'').trim().toLowerCase();
+      var from=String(it['data-from']||it.from||'').trim().toLowerCase();
+      var s=document.createElement('section');
+      s.setAttribute('data-fit',FITS.indexOf(fit)>-1?fit:'fill');
+      var style=String(it['caption-style']||it.captionstyle||'').trim().toLowerCase();
+      if(STYLES.indexOf(style)<0)style='bottom';
+      s.setAttribute('data-caption',style);
+      s.style.setProperty('--img','url("'+img.replace(/"/g,'%22')+'")');
+      var layer=document.createElement('div');layer.className='layer';
+      s.appendChild(layer);
+      var cap=String(it.caption||'').trim();
+      if(cap){
+        var p=document.createElement('p');
+        p.className='caption fly';
+        p.setAttribute('data-from',FROMS.indexOf(from)>-1?from:(style==='bottom'?'up':style)); // left/right titles default to flying in from their own side
+        p.textContent=cap;
+        s.appendChild(p);
+      }
+      album.appendChild(s);
+    });
+    var n=album.querySelectorAll('section').length;
+    for(var i=0;i<n&&TOUCH;i++){
+      var m=document.createElement('div');
+      m.className='snap';
+      m.style.setProperty('--i',i);
+      album.appendChild(m);
+    }
+  }
+
+  function showMessage(text){
+    var d=document.createElement('div');d.className='msg';d.textContent=text;
+    document.getElementById('album').appendChild(d);
+  }
+
+  function init(){
+    var secs=[].slice.call(document.querySelectorAll('section'));
+    if(!secs.length)return;
+    var ticking=false;
+    function update(){
+      ticking=false;
+      var vh=secs[0].offsetHeight;
+      secs.forEach(function(s,i){
+        var top=s.getBoundingClientRect().top;
+        var next=secs[i+1]?secs[i+1].getBoundingClientRect().top:Infinity;
+        var p=next===Infinity?0:Math.min(1,Math.max(0,1-next/vh));
+        s.style.filter=p>.01?'blur('+(p*10).toFixed(1)+'px) brightness('+(1-p*.35).toFixed(2)+')':'';
+        s.style.transform=p>.01?'scale('+(1+p*.05).toFixed(3)+')':'';
+        var on=top<vh*.6&&next>vh*.35;
+        [].forEach.call(s.querySelectorAll('.fly'),function(el){el.classList.toggle('in',on);});
+      });
+    }
+    window.addEventListener('scroll',function(){if(!ticking){ticking=true;requestAnimationFrame(update);}},{passive:true});
+    window.addEventListener('resize',update);
+    update();
+    if(TOUCH)return; // touch screens use the browser's own snapping (see CSS)
+    var timer;
+    var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var SNAP=.02; // share of a photo that must be covered (down) or uncovered (up) before it snaps
+    var cur=Math.round(window.scrollY/secs[0].offsetHeight);
+    var DURATION=1000; // snap speed in milliseconds: lower is faster, higher is slower
+    var EASE=5; // ease-out strength: 1 is linear (no easing), higher glides in more softly
+    var raf,anim=false;
+    function go(y){
+      cancelAnimationFrame(raf);
+      if(reduce){window.scrollTo({top:y,behavior:'instant'});return;}
+      var y0=window.scrollY,t0=null;anim=true;
+      function step(t){
+        if(t0===null)t0=t;
+        var k=Math.min(1,(t-t0)/DURATION),e=1-Math.pow(1-k,EASE);
+        window.scrollTo({top:y0+(y-y0)*e,behavior:'instant'});
+        if(k<1)raf=requestAnimationFrame(step);else anim=false;
+      }
+      raf=requestAnimationFrame(step);
+    }
+    ['wheel','touchstart','keydown','mousedown'].forEach(function(ev){
+      window.addEventListener(ev,function(){if(anim){cancelAnimationFrame(raf);anim=false;cur=Math.round(window.scrollY/secs[0].offsetHeight);}},{passive:true});
+    });
+    function frac(a){var w=Math.floor(a);return w+((a-w)>=SNAP?1:0);}
+    function snap(){
+      if(anim)return;
+      var h=secs[0].offsetHeight,pos=window.scrollY/h,d=pos-cur;
+      var n=d>=0?frac(d):-frac(-d);
+      cur=Math.max(0,Math.min(secs.length-1,cur+n));
+      var target=cur*h;
+      if(Math.abs(target-window.scrollY)>2)go(target);
+    }
+    window.addEventListener('scroll',function(){clearTimeout(timer);timer=setTimeout(snap,140);},{passive:true});
+  }
+
+  load().then(function(items){
+    build(items);
+    if(!document.querySelector('section'))showMessage('No photos found in '+DATA+'.');
+    init();
+  }).catch(function(e){
+    showMessage('Could not read '+DATA+' ('+e.message+').'+(/\.js$/i.test(DATA)?'':' If you opened this file directly from your computer, run a local server in this folder (python3 -m http.server) or upload the folder to a web host, or switch DATA to photos.js.'));
+  });
+})();
+</script>
+</body>
+</html>

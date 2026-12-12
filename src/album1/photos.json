@@ -1,0 +1,7 @@
+[
+  { "image": "photo1.jpg", "fit": "fill",   "data-from": "up",    "caption-style": "bottom", "caption": "Short description of the first photo." },
+  { "image": "photo2.jpg", "fit": "width",  "data-from": "up",    "caption-style": "bottom", "caption": "Short description of the second photo." },
+  { "image": "photo3.jpg", "fit": "height", "data-from": "left",  "caption-style": "left",   "caption": "A big title on the left, with a comma." },
+  { "image": "photo4.jpg", "fit": "entire", "data-from": "right", "caption-style": "right",  "caption": "A big title on the right" },
+  { "image": "photo5.jpg", "fit": "fill",   "data-from": "up",    "caption-style": "bottom", "caption": "Short description of the fifth photo." }
+]

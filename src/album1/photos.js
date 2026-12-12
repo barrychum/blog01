@@ -4,9 +4,9 @@
 //   data-from      up | left | right   (how the caption flies in)
 //   caption-style  bottom (default, small) | left | right (large title on that side)
 window.PHOTOS = [
-  { image: "photo1.jpg", fit: "entire",   "data-from": "left",    "caption-style": "left", caption: "Short description of the first photo." },
-  { image: "photo2.jpg", fit: "entire",  "data-from": "up",    "caption-style": "bottom", caption: "Short description of the second photo." },
-  { image: "photo3.jpg", fit: "entire", "data-from": "up",  "caption-style": "bottom",   caption: "A big title on the left, with a comma." },
-  { image: "photo4.jpg", fit: "entire", "data-from": "up", "caption-style": "bottom",  caption: "A big title on the right" },
-  { image: "photo5.jpg", fit: "entire",   "data-from": "up",    "caption-style": "bottom", caption: "Short description of the fifth photo." }
+  { image: "photo1.jpg", fit: "entire", "data-from": "left", "caption-style": "left", caption: "My Photo Album" },
+  { image: "photo2.jpg", fit: "entire", "data-from": "up", "caption-style": "bottom", caption: "Hong Kong, the place where I grew up" },
+  { image: "photo3.jpg", fit: "entire", "data-from": "up", "caption-style": "bottom", caption: "Taiwan, my new home" },
+  { image: "photo4.jpg", fit: "entire", "data-from": "up", "caption-style": "bottom", caption: "England, my 3rd home" },
+  { image: "photo5.jpg", fit: "entire", "data-from": "up", "caption-style": "bottom", caption: "Wigan, my house" }
 ];

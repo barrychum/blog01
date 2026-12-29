@@ -85,6 +85,10 @@ Permanently deletes the `targetDir` copies and keeps the `keepDir` copies. Run s
 
 ```bash
 for d in "$keepDir"/*/; do n=${d%/}; n=${n##*/}; [ -d "$targetDir/$n" ] && { echo "== $n"; jdupes -rOINd "$keepDir/$n" "$targetDir/$n"; }; done
+
+
+for d in "$keepDir"/*/; do n=${d%/}; n=${n##*/}; [ -d "$targetDir/$n" ] && { echo "== $n (<100M, full compare)"; jdupes -rOINd -X size-:100M "$keepDir/$n" "$targetDir/$n"; echo "== $n (>=100M, hash only)"; jdupes -rOINdQ -X size+=:100M "$keepDir/$n" "$targetDir/$n"; }; done
+
 ```
 
 ## 5. Move duplicates to a temp folder

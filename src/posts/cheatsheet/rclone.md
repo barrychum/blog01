@@ -10,7 +10,7 @@ tags:
 https://rclone.org/filtering/#regexp
 ```
 rclone copy ~/Documents secret1:Documents \
--P --copy-links \
+-P --copy-links --transfers 2 \
 --exclude '**/__pycache__/**' \
 --exclude '.*{/**,}' \
 --exclude '**/venv/**' \
